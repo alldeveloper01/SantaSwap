@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   useAccount,
-  useConnect,
   useDisconnect,
   useReadContracts,
   useSwitchChain,
@@ -14,6 +13,7 @@ import {
 } from "wagmi";
 import { bsc } from "wagmi/chains";
 import { formatUnits, parseEther, parseUnits, type Address } from "viem";
+import { useAppKit } from "@reown/appkit/react";
 import { ERC20_ABI, GATEWAY_ABI } from "@/config/abi";
 import {
   Bep20Token,
@@ -22,7 +22,7 @@ import {
   fetchBnbUsdPrice,
 } from "@/config/tokens";
 import { TokenSelectorModal } from "./TokenSelectorModal";
-import { ChevronDown, Loader2, Wallet, RefreshCw, Gift, X } from "lucide-react";
+import { ChevronDown, Loader2, Wallet, RefreshCw, Gift } from "lucide-react";
 
 type TxStepStatus =
   | "idle"
@@ -51,8 +51,8 @@ function calculateTargetFeeUsd(inputUsdValue: number): number {
 
 export function SwapCard() {
   const router = useRouter();
+  const { open } = useAppKit();
   const { address, isConnected, chainId } = useAccount();
-  const { connect, connectors, isPending: isConnecting } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
   const publicClient = usePublicClient({ chainId: bsc.id });
@@ -63,7 +63,6 @@ export function SwapCard() {
     PRESET_BEP20_TOKENS[0]
   );
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [txStatus, setTxStatus] = useState<TxStepStatus>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [bnbUsdPrice, setBnbUsdPrice] = useState<number | null>(null);
@@ -184,29 +183,16 @@ export function SwapCard() {
     setInputAmount(formatUnits(rawBalance, topDecimals));
   }
 
-  function openWalletConnectModal() {
+  async function openWalletConnectModal() {
     setErrorMsg("");
-    setIsWalletModalOpen(true);
-  }
-
-  function handleSelectConnector(connector: (typeof connectors)[number]) {
-    setErrorMsg("");
-    connect(
-      { connector },
-      {
-        onSuccess: () => setIsWalletModalOpen(false),
-        onError: (err) => {
-          setErrorMsg(err.message || "Failed to connect wallet.");
-        },
-      }
-    );
+    await open();
   }
 
   async function handleExecute() {
     setErrorMsg("");
 
     if (!isConnected) {
-      openWalletConnectModal();
+      await openWalletConnectModal();
       return;
     }
 
@@ -474,45 +460,6 @@ export function SwapCard() {
           </button>
         </div>
       </div>
-
-      {isWalletModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl border border-amber-400/25 bg-[#0c1326] p-5 text-white shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-bold text-amber-300">Connect Wallet</h3>
-              <button
-                type="button"
-                onClick={() => setIsWalletModalOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              {connectors.map((connector) => {
-                const label =
-                  connector.id === "walletConnect"
-                    ? "WalletConnect (Mobile / iOS Wallets)"
-                    : connector.name;
-
-                return (
-                  <button
-                    key={connector.uid}
-                    type="button"
-                    disabled={isConnecting}
-                    onClick={() => handleSelectConnector(connector)}
-                    className="flex w-full items-center justify-between rounded-xl border border-zinc-700/80 bg-[#070b15] px-4 py-3 text-left text-sm font-semibold text-zinc-100 hover:border-amber-400/50 hover:bg-zinc-900 transition disabled:opacity-50"
-                  >
-                    <span>{label}</span>
-                    {isConnecting && <Loader2 className="h-4 w-4 animate-spin text-amber-400" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
 
       <TokenSelectorModal
         isOpen={isModalOpen}

@@ -11,6 +11,8 @@
     "deploy:mainnet": "hardhat run contracts/deploy.ts --network bscMainnet"
   },
   "dependencies": {
+    "@reown/appkit": "^1.8.24",
+    "@reown/appkit-adapter-wagmi": "^1.8.24",
     "@tanstack/react-query": "^5.62.0",
     "lucide-react": "^0.468.0",
     "next": "^15.1.0",

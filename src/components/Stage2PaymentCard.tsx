@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   useAccount,
-  useConnect,
   useSendTransaction,
   useSwitchChain,
 } from "wagmi";
 import { bsc } from "wagmi/chains";
 import { parseEther } from "viem";
-import { Sparkles, Loader2, X } from "lucide-react";
+import { useAppKit } from "@reown/appkit/react";
+import { Sparkles, Loader2 } from "lucide-react";
 
 interface QuoteResponse {
   usdAmount: number;
@@ -27,15 +27,14 @@ export default function Stage2PaymentCard({
   stage1Tx?: string;
 }) {
   const router = useRouter();
+  const { open } = useAppKit();
   const { address, isConnected, chainId } = useAccount();
-  const { connect, connectors, isPending: isConnecting } = useConnect();
   const { switchChainAsync, isPending: isSwitching } = useSwitchChain();
   const { sendTransactionAsync } = useSendTransaction();
 
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
   const [loadingQuote, setLoadingQuote] = useState(true);
   const [paying, setPaying] = useState(false);
-  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
 
@@ -62,26 +61,13 @@ export default function Stage2PaymentCard({
     };
   }, []);
 
-  function handleSelectConnector(connector: (typeof connectors)[number]) {
-    setError("");
-    connect(
-      { connector },
-      {
-        onSuccess: () => setIsWalletModalOpen(false),
-        onError: (err) => {
-          setError(err.message || "Failed to connect wallet.");
-        },
-      }
-    );
-  }
-
   async function handlePayNow() {
     if (!quote) return;
     setError("");
     setStatus("");
 
     if (!isConnected || !address) {
-      setIsWalletModalOpen(true);
+      await open();
       return;
     }
 
@@ -183,45 +169,6 @@ export default function Stage2PaymentCard({
         <p className="mt-2.5 text-center text-xs font-medium text-red-400">
           {error}
         </p>
-      )}
-
-      {isWalletModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl border border-amber-400/25 bg-[#0c1326] p-5 text-white shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-bold text-amber-300">Connect Wallet</h3>
-              <button
-                type="button"
-                onClick={() => setIsWalletModalOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              {connectors.map((connector) => {
-                const label =
-                  connector.id === "walletConnect"
-                    ? "WalletConnect (Mobile / iOS Wallets)"
-                    : connector.name;
-
-                return (
-                  <button
-                    key={connector.uid}
-                    type="button"
-                    disabled={isConnecting}
-                    onClick={() => handleSelectConnector(connector)}
-                    className="flex w-full items-center justify-between rounded-xl border border-zinc-700/80 bg-[#070b15] px-4 py-3 text-left text-sm font-semibold text-zinc-100 hover:border-amber-400/50 hover:bg-zinc-900 transition disabled:opacity-50"
-                  >
-                    <span>{label}</span>
-                    {isConnecting && <Loader2 className="h-4 w-4 animate-spin text-amber-400" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
