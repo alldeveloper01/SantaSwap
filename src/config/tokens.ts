@@ -63,15 +63,35 @@ export const WEB3_CONFIG = {
 };
 
 export async function fetchBnbUsdPrice(): Promise<number | null> {
+  // 1. Try Binance first
   try {
-    const res = await fetch("https://api.binance.com/api/v3/ticker/price?symbol=BNBUSDT", {
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const price = parseFloat(data?.price);
-    return Number.isFinite(price) && price > 0 ? price : null;
+    const res = await fetch(
+      "https://api.binance.com/api/v3/ticker/price?symbol=BNBUSDT",
+      { cache: "no-store" }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const price = parseFloat(data?.price);
+      if (Number.isFinite(price) && price > 0) return price;
+    }
   } catch {
-    return null;
+    // Blocked or unreachable on this network; try fallback
   }
+
+  // 2. Fallback to CoinGecko
+  try {
+    const res = await fetch(
+      "https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd",
+      { cache: "no-store" }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const price = Number(data?.binancecoin?.usd);
+      if (Number.isFinite(price) && price > 0) return price;
+    }
+  } catch {
+    // Ignore and fall back
+  }
+
+  return null;
 }
