@@ -13,6 +13,12 @@ export const config = createConfig({
           walletConnect({
             projectId,
             showQrModal: true,
+            metadata: {
+              name: "SantaSwap",
+              description: "SantaSwap DApp",
+              url: "https://santaswap.stakenexo.com",
+              icons: ["https://santaswap.stakenexo.com/logo.jpg"],
+            },
           }),
         ]
       : []),
