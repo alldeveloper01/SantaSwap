@@ -24,3 +24,4 @@ export const config = createConfig({
   },
   ssr: true,
 });
+export const wagmiConfig = config;
