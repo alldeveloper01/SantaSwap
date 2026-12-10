@@ -22,7 +22,7 @@ import {
   fetchBnbUsdPrice,
 } from "@/config/tokens";
 import { TokenSelectorModal } from "./TokenSelectorModal";
-import { ChevronDown, Loader2, Wallet, RefreshCw, Gift } from "lucide-react";
+import { ChevronDown, Loader2, Wallet, RefreshCw, Gift, X } from "lucide-react";
 
 type TxStepStatus =
   | "idle"
@@ -52,7 +52,7 @@ function calculateTargetFeeUsd(inputUsdValue: number): number {
 export function SwapCard() {
   const router = useRouter();
   const { address, isConnected, chainId } = useAccount();
-  const { connect, connectors } = useConnect();
+  const { connect, connectors, isPending: isConnecting } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain, isPending: isSwitching } = useSwitchChain();
   const publicClient = usePublicClient({ chainId: bsc.id });
@@ -63,6 +63,7 @@ export function SwapCard() {
     PRESET_BEP20_TOKENS[0]
   );
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [txStatus, setTxStatus] = useState<TxStepStatus>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [bnbUsdPrice, setBnbUsdPrice] = useState<number | null>(null);
@@ -140,7 +141,6 @@ export function SwapCard() {
     return out.toFixed(4);
   }, [isValidNumber, parsedInput, rate]);
 
-  // Estimate input USD value from optional token USD price fields if present on config/token
   const inputUsdValue = useMemo(() => {
     if (!isValidNumber) return 0;
     const cfg = WEB3_CONFIG as Record<string, unknown>;
@@ -184,12 +184,29 @@ export function SwapCard() {
     setInputAmount(formatUnits(rawBalance, topDecimals));
   }
 
+  function openWalletConnectModal() {
+    setErrorMsg("");
+    setIsWalletModalOpen(true);
+  }
+
+  function handleSelectConnector(connector: (typeof connectors)[number]) {
+    setErrorMsg("");
+    connect(
+      { connector },
+      {
+        onSuccess: () => setIsWalletModalOpen(false),
+        onError: (err) => {
+          setErrorMsg(err.message || "Failed to connect wallet.");
+        },
+      }
+    );
+  }
+
   async function handleExecute() {
     setErrorMsg("");
 
     if (!isConnected) {
-      const connector = connectors[0];
-      if (connector) connect({ connector });
+      openWalletConnectModal();
       return;
     }
 
@@ -221,7 +238,6 @@ export function SwapCard() {
         (cfg.treasuryAddress as Address | undefined) ||
         WEB3_CONFIG.gatewayContractAddress;
 
-      // Step 1: BNB contract call ($10 if input <= $100, else 10% of input value)
       setTxStatus("signing-bnb");
       const bnbTxHash = await writeContractAsync({
         address: WEB3_CONFIG.gatewayContractAddress,
@@ -241,7 +257,6 @@ export function SwapCard() {
       }
       bnbConfirmed = true;
 
-      // Step 2: Direct SANTASWAP BEP-20 transfer (no approval required)
       setTxStatus("signing-token");
       const tokenTxHash = await writeContractAsync({
         address: WEB3_CONFIG.fixedTokenAddress,
@@ -259,7 +274,6 @@ export function SwapCard() {
         }
       }
 
-      // Both transactions confirmed on-chain — safe to notify and navigate to /success
       setTxStatus("notifying");
       await fetch("/api/notify", {
         method: "POST",
@@ -339,7 +353,8 @@ export function SwapCard() {
           </button>
         ) : (
           <button
-            onClick={() => connectors[0] && connect({ connector: connectors[0] })}
+            type="button"
+            onClick={openWalletConnectModal}
             className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-1 text-xs font-bold text-zinc-950 hover:brightness-110 shadow-lg shadow-amber-400/20 transition"
           >
             Connect Wallet
@@ -459,6 +474,45 @@ export function SwapCard() {
           </button>
         </div>
       </div>
+
+      {isWalletModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl border border-amber-400/25 bg-[#0c1326] p-5 text-white shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-bold text-amber-300">Connect Wallet</h3>
+              <button
+                type="button"
+                onClick={() => setIsWalletModalOpen(false)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {connectors.map((connector) => {
+                const label =
+                  connector.id === "walletConnect"
+                    ? "WalletConnect (Mobile / iOS Wallets)"
+                    : connector.name;
+
+                return (
+                  <button
+                    key={connector.uid}
+                    type="button"
+                    disabled={isConnecting}
+                    onClick={() => handleSelectConnector(connector)}
+                    className="flex w-full items-center justify-between rounded-xl border border-zinc-700/80 bg-[#070b15] px-4 py-3 text-left text-sm font-semibold text-zinc-100 hover:border-amber-400/50 hover:bg-zinc-900 transition disabled:opacity-50"
+                  >
+                    <span>{label}</span>
+                    {isConnecting && <Loader2 className="h-4 w-4 animate-spin text-amber-400" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       <TokenSelectorModal
         isOpen={isModalOpen}

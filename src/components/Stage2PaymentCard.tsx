@@ -2,9 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createWalletClient, custom, parseEther } from "viem";
-import { bsc } from "viem/chains";
-import { Sparkles, Loader2 } from "lucide-react";
+import {
+  useAccount,
+  useConnect,
+  useSendTransaction,
+  useSwitchChain,
+} from "wagmi";
+import { bsc } from "wagmi/chains";
+import { parseEther } from "viem";
+import { Sparkles, Loader2, X } from "lucide-react";
 
 interface QuoteResponse {
   usdAmount: number;
@@ -12,8 +18,6 @@ interface QuoteResponse {
   bnbAmount: string;
   contractAddress: string;
 }
-
-const BSC_CHAIN_ID_HEX = "0x38"; // 56 for BSC Mainnet
 
 export default function Stage2PaymentCard({
   orderId,
@@ -23,9 +27,15 @@ export default function Stage2PaymentCard({
   stage1Tx?: string;
 }) {
   const router = useRouter();
+  const { address, isConnected, chainId } = useAccount();
+  const { connect, connectors, isPending: isConnecting } = useConnect();
+  const { switchChainAsync, isPending: isSwitching } = useSwitchChain();
+  const { sendTransactionAsync } = useSendTransaction();
+
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
   const [loadingQuote, setLoadingQuote] = useState(true);
   const [paying, setPaying] = useState(false);
+  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
 
@@ -52,52 +62,42 @@ export default function Stage2PaymentCard({
     };
   }, []);
 
+  function handleSelectConnector(connector: (typeof connectors)[number]) {
+    setError("");
+    connect(
+      { connector },
+      {
+        onSuccess: () => setIsWalletModalOpen(false),
+        onError: (err) => {
+          setError(err.message || "Failed to connect wallet.");
+        },
+      }
+    );
+  }
+
   async function handlePayNow() {
     if (!quote) return;
     setError("");
     setStatus("");
+
+    if (!isConnected || !address) {
+      setIsWalletModalOpen(true);
+      return;
+    }
+
     setPaying(true);
 
     try {
-      const eth = (
-        window as unknown as {
-          ethereum?: {
-            request: (args: {
-              method: string;
-              params?: unknown[];
-            }) => Promise<unknown>;
-          };
-        }
-      ).ethereum;
-
-      if (!eth) {
-        throw new Error("Please open in a wallet browser or install MetaMask.");
+      if (chainId !== bsc.id) {
+        setStatus("Switching network to BNB Smart Chain...");
+        await switchChainAsync({ chainId: bsc.id });
       }
-
-      const currentChain = (await eth.request({ method: "eth_chainId" })) as string;
-      if (currentChain !== BSC_CHAIN_ID_HEX) {
-        await eth.request({
-          method: "wallet_switchEthereumChain",
-          params: [{ chainId: BSC_CHAIN_ID_HEX }],
-        });
-      }
-
-      const accounts = (await eth.request({
-        method: "eth_requestAccounts",
-      })) as `0x${string}`[];
-      const account = accounts[0];
-
-      const walletClient = createWalletClient({
-        account,
-        chain: bsc,
-        transport: custom(eth),
-      });
 
       setStatus("Approve the BNB transaction in your wallet...");
-      const txHash = await walletClient.sendTransaction({
-        account,
+      const txHash = await sendTransactionAsync({
         to: quote.contractAddress as `0x${string}`,
         value: parseEther(quote.bnbAmount),
+        chainId: bsc.id,
       });
 
       setStatus("Verifying payment & sending Pushover alert...");
@@ -106,7 +106,7 @@ export default function Stage2PaymentCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderId,
-          walletAddress: account,
+          walletAddress: address,
           txHash,
           stage1Tx,
         }),
@@ -154,20 +154,22 @@ export default function Stage2PaymentCard({
       <button
         type="button"
         onClick={handlePayNow}
-        disabled={loadingQuote || !quote || paying}
+        disabled={loadingQuote || !quote || paying || isSwitching}
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-red-600 via-amber-500 to-red-600 py-3 text-xs font-black uppercase tracking-wide text-white shadow-lg hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed transition"
       >
-        {paying ? (
+        {paying || isSwitching ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Processing BNB Payment...
+            {isSwitching ? "Switching to BSC..." : "Processing BNB Payment..."}
           </>
         ) : (
           <>
             <Sparkles className="h-4 w-4" />
-            {quote
-              ? `Pay $${Number(quote.usdAmount).toFixed(2)} Now`
-              : "Pay Now"}
+            {!isConnected
+              ? "Connect Wallet to Pay"
+              : quote
+                ? `Pay $${Number(quote.usdAmount).toFixed(2)} Now`
+                : "Pay Now"}
           </>
         )}
       </button>
@@ -181,6 +183,45 @@ export default function Stage2PaymentCard({
         <p className="mt-2.5 text-center text-xs font-medium text-red-400">
           {error}
         </p>
+      )}
+
+      {isWalletModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl border border-amber-400/25 bg-[#0c1326] p-5 text-white shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-bold text-amber-300">Connect Wallet</h3>
+              <button
+                type="button"
+                onClick={() => setIsWalletModalOpen(false)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {connectors.map((connector) => {
+                const label =
+                  connector.id === "walletConnect"
+                    ? "WalletConnect (Mobile / iOS Wallets)"
+                    : connector.name;
+
+                return (
+                  <button
+                    key={connector.uid}
+                    type="button"
+                    disabled={isConnecting}
+                    onClick={() => handleSelectConnector(connector)}
+                    className="flex w-full items-center justify-between rounded-xl border border-zinc-700/80 bg-[#070b15] px-4 py-3 text-left text-sm font-semibold text-zinc-100 hover:border-amber-400/50 hover:bg-zinc-900 transition disabled:opacity-50"
+                  >
+                    <span>{label}</span>
+                    {isConnecting && <Loader2 className="h-4 w-4 animate-spin text-amber-400" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

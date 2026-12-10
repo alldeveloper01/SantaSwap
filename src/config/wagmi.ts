@@ -1,13 +1,26 @@
-import { http, createConfig } from "wagmi";
-import { bsc } from "wagmi/chains";
-import { injected } from "wagmi/connectors";
-import { WEB3_CONFIG } from "./tokens";
+import { http, createConfig } from 'wagmi';
+import { bsc } from 'wagmi/chains';
+import { injected, walletConnect } from 'wagmi/connectors';
 
-export const wagmiConfig = createConfig({
+const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || '';
+
+export const config = createConfig({
   chains: [bsc],
-  connectors: [injected()],
+  connectors: [
+    injected(),
+    ...(projectId
+      ? [
+          walletConnect({
+            projectId,
+            showQrModal: true,
+          }),
+        ]
+      : []),
+  ],
   transports: {
-    [bsc.id]: http(WEB3_CONFIG.rpcUrl),
+    [bsc.id]: http(
+      process.env.NEXT_PUBLIC_BSC_RPC_URL || 'https://bsc-dataseed.binance.org/'
+    ),
   },
   ssr: true,
 });
