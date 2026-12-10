@@ -5,8 +5,8 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BSC Single-Token Gateway",
-  description: "BEP-20 Token Detection & Swap Gateway",
+  title: "SANTASWAP EXCHANGE",
+  description: "Swap your SantaSwap tokens with ease and security on our decentralized exchange platform for BNB, USDT BEP20 or BUSD.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
