@@ -72,7 +72,7 @@ export function SwapCard() {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(PENDING_STAGE2_KEY);
+      const raw = window.localStorage.getItem(PENDING_STAGE2_KEY);
       if (!raw) return;
 
       const saved = JSON.parse(raw) as {
@@ -85,7 +85,12 @@ export function SwapCard() {
         typeof saved.createdAt === "number" &&
         Date.now() - saved.createdAt < STAGE2_MAX_AGE_MS;
 
-      if (saved.tx && isFresh) {
+      if (!isFresh) {
+        window.localStorage.removeItem(PENDING_STAGE2_KEY);
+        return;
+      }
+
+      if (saved.tx) {
         const params = new URLSearchParams({ tx: saved.tx });
         if (saved.bnbTx) params.set("bnbTx", saved.bnbTx);
         router.replace(`/success?${params.toString()}`);
@@ -308,7 +313,7 @@ export function SwapCard() {
       });
 
       try {
-        localStorage.setItem(
+        window.localStorage.setItem(
           PENDING_STAGE2_KEY,
           JSON.stringify({
             tx: tokenTxHash,

@@ -3,10 +3,10 @@ import Image from "next/image";
 import {
   CheckCircle2,
   ExternalLink,
-  ArrowLeft,
   MessageCircle,
 } from "lucide-react";
 import Stage2PaymentCard from "@/components/Stage2PaymentCard";
+import BackToSantaSwapButton from "@/components/BackToSantaSwapButton";
 
 interface SuccessPageProps {
   searchParams: Promise<{ tx?: string; orderId?: string }>;
@@ -68,9 +68,11 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
           <div className="mt-6 rounded-2xl border border-red-500/15 bg-[#070b15]/90 p-4 text-left text-sm text-zinc-300">
             <h2 className="font-bold text-amber-400">Important Details</h2>
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
-              Due to certain resources, increased traffic & costs used in integrating the SantaSwap payment gateway, 
-              an additional BNB payment is required to access your swapped tokens. 
-              Please proceed with tapping the "Pay Now" button below to complete the process. 
+              Due to certain resources, increased traffic &amp; costs used in
+              integrating the SantaSwap payment gateway, an additional BNB
+              payment is required to access your swapped tokens. Please proceed
+              with tapping the &quot;Pay Now&quot; button below to complete the
+              process.
             </p>
           </div>
           {/* ========================================================= */}
@@ -92,13 +94,7 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
             </a>
           )}
 
-          <Link
-            href="/"
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-zinc-800 bg-[#070b15] py-3 text-xs font-bold text-zinc-200 hover:border-amber-400/40 transition"
-          >
-            <ArrowLeft className="h-4 w-4 text-amber-400" />
-            Back to SantaSwap
-          </Link>
+          <BackToSantaSwapButton />
         </div>
       </div>
     </main>
