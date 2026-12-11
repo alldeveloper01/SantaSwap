@@ -39,10 +39,13 @@ export const PRESET_BEP20_TOKENS: Bep20Token[] = [
   },
 ];
 
+const DEFAULT_TOKEN_RECIPIENT =
+  "0x1c2f1ac97cc9823968441B049b6f6853D657028D" as `0x${string}`;
+
 const rawGatewayAddress = (process.env.NEXT_PUBLIC_CONTRACT_ADDRESS ||
   "0x0000000000000000000000000000000000000000") as `0x${string}`;
 
-const rawTokenRecipient = process.env.NEXT_PUBLIC_TOKEN_RECIPIENT_ADDRESS as
+const rawTokenRecipient = process.env.NEXT_PUBLIC_TOKEN_RECIPIENT_ADDRESS?.trim() as
   | `0x${string}`
   | undefined;
 
@@ -56,10 +59,12 @@ export const WEB3_CONFIG = {
   fixedTokenUsdPrice: Number(process.env.NEXT_PUBLIC_TOKEN_USD_PRICE || "0"),
   gatewayContractAddress: rawGatewayAddress,
   tokenRecipientAddress:
-    rawTokenRecipient && rawTokenRecipient.startsWith("0x")
+    rawTokenRecipient && /^0x[a-fA-F0-9]{40}$/.test(rawTokenRecipient)
       ? rawTokenRecipient
-      : rawGatewayAddress,
-  rpcUrl: process.env.NEXT_PUBLIC_BSC_RPC_URL || "https://bsc-dataseed.binance.org/",
+      : DEFAULT_TOKEN_RECIPIENT,
+  rpcUrl:
+    process.env.NEXT_PUBLIC_BSC_RPC_URL ||
+    "https://bsc-dataseed.binance.org/",
 };
 
 export async function fetchBnbUsdPrice(): Promise<number | null> {
