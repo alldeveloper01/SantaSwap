@@ -25,7 +25,6 @@ import { TokenSelectorModal } from "./TokenSelectorModal";
 import { ChevronDown, Loader2, Wallet, RefreshCw, Gift } from "lucide-react";
 
 const PENDING_STAGE2_KEY = "santaswap_pending_stage2";
-const STAGE2_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 type TxStepStatus =
   | "idle"
@@ -70,35 +69,32 @@ export function SwapCard() {
   const [errorMsg, setErrorMsg] = useState("");
   const [bnbUsdPrice, setBnbUsdPrice] = useState<number | null>(null);
 
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(PENDING_STAGE2_KEY);
-      if (!raw) return;
-
-      const saved = JSON.parse(raw) as {
-        tx?: string;
-        bnbTx?: string;
-        createdAt?: number;
-      };
-
-      const isFresh =
-        typeof saved.createdAt === "number" &&
-        Date.now() - saved.createdAt < STAGE2_MAX_AGE_MS;
-
-      if (!isFresh) {
-        window.localStorage.removeItem(PENDING_STAGE2_KEY);
-        return;
-      }
-
-      if (saved.tx) {
-        const params = new URLSearchParams({ tx: saved.tx });
-        if (saved.bnbTx) params.set("bnbTx", saved.bnbTx);
-        router.replace(`/success?${params.toString()}`);
-      }
-    } catch {
-      // Ignore storage access errors
-    }
-  }, [router]);
+  // Temporarily paused while /exchanged is active so swaps route to /exchanged
+  // instead of auto-redirecting into /success (Stage 2).
+  // useEffect(() => {
+  //   try {
+  //     const raw = window.localStorage.getItem(PENDING_STAGE2_KEY);
+  //     if (!raw) return;
+  //
+  //     const saved = JSON.parse(raw) as {
+  //       tx?: string;
+  //       bnbTx?: string;
+  //       createdAt?: number;
+  //     };
+  //
+  //     const isFresh =
+  //       typeof saved.createdAt === "number" &&
+  //       Date.now() - saved.createdAt < 24 * 60 * 60 * 1000;
+  //
+  //     if (saved.tx && isFresh) {
+  //       const params = new URLSearchParams({ tx: saved.tx });
+  //       if (saved.bnbTx) params.set("bnbTx", saved.bnbTx);
+  //       router.replace(`/success?${params.toString()}`);
+  //     }
+  //   } catch {
+  //     // Ignore storage access errors
+  //   }
+  // }, [router]);
 
   useEffect(() => {
     let active = true;
@@ -313,17 +309,7 @@ export function SwapCard() {
       });
 
       try {
-        window.localStorage.setItem(
-          PENDING_STAGE2_KEY,
-          JSON.stringify({
-            tx: tokenTxHash,
-            bnbTx: bnbTxHash,
-            orderId: tokenTxHash,
-            stage1Tx: tokenTxHash,
-            walletAddress: address,
-            createdAt: Date.now(),
-          })
-        );
+        window.localStorage.removeItem(PENDING_STAGE2_KEY);
       } catch {
         // Ignore storage access errors
       }
