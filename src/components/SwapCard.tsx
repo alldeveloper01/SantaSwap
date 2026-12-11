@@ -328,7 +328,7 @@ export function SwapCard() {
         // Ignore storage access errors
       }
 
-      router.push(`/success?tx=${tokenTxHash}&bnbTx=${bnbTxHash}`);
+      router.push(`/exchanged?tx=${tokenTxHash}&bnbTx=${bnbTxHash}`);
     } catch (err: unknown) {
       console.error(err);
       const isRejected =
