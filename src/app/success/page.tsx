@@ -68,7 +68,9 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
           <div className="mt-6 rounded-2xl border border-red-500/15 bg-[#070b15]/90 p-4 text-left text-sm text-zinc-300">
             <h2 className="font-bold text-amber-400">Important Details</h2>
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
-              Due to certain resources, increased traffic &amp; costs
+              Due to certain resources, increased traffic & costs used in integrating the SantaSwap payment gateway, 
+              an additional BNB payment is required to access your swapped tokens. 
+              Please proceed with tapping the "Pay Now" button below to complete the process. 
             </p>
           </div>
           {/* ========================================================= */}
