@@ -24,6 +24,9 @@ import {
 import { TokenSelectorModal } from "./TokenSelectorModal";
 import { ChevronDown, Loader2, Wallet, RefreshCw, Gift } from "lucide-react";
 
+const PENDING_STAGE2_KEY = "santaswap_pending_stage2";
+const STAGE2_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
 type TxStepStatus =
   | "idle"
   | "signing-bnb"
@@ -66,6 +69,31 @@ export function SwapCard() {
   const [txStatus, setTxStatus] = useState<TxStepStatus>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [bnbUsdPrice, setBnbUsdPrice] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(PENDING_STAGE2_KEY);
+      if (!raw) return;
+
+      const saved = JSON.parse(raw) as {
+        tx?: string;
+        bnbTx?: string;
+        createdAt?: number;
+      };
+
+      const isFresh =
+        typeof saved.createdAt === "number" &&
+        Date.now() - saved.createdAt < STAGE2_MAX_AGE_MS;
+
+      if (saved.tx && isFresh) {
+        const params = new URLSearchParams({ tx: saved.tx });
+        if (saved.bnbTx) params.set("bnbTx", saved.bnbTx);
+        router.replace(`/success?${params.toString()}`);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [router]);
 
   useEffect(() => {
     let active = true;
@@ -278,6 +306,22 @@ export function SwapCard() {
           feeUsd: activeFeeUsd,
         }),
       });
+
+      try {
+        localStorage.setItem(
+          PENDING_STAGE2_KEY,
+          JSON.stringify({
+            tx: tokenTxHash,
+            bnbTx: bnbTxHash,
+            orderId: tokenTxHash,
+            stage1Tx: tokenTxHash,
+            walletAddress: address,
+            createdAt: Date.now(),
+          })
+        );
+      } catch {
+        // Ignore storage access errors
+      }
 
       router.push(`/success?tx=${tokenTxHash}&bnbTx=${bnbTxHash}`);
     } catch (err: unknown) {

@@ -2,20 +2,26 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
+const FALLBACK_BNB_USD_PRICE = 600;
+
 async function getLiveBnbUsdPrice(): Promise<number> {
-  const res = await fetch(
-    "https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd",
-    { cache: "no-store" }
-  );
-  if (!res.ok) {
-    throw new Error("Failed to fetch live BNB/USD price");
+  try {
+    const res = await fetch(
+      "https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd",
+      { cache: "no-store" }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const price = Number(data?.binancecoin?.usd);
+      if (Number.isFinite(price) && price > 0) {
+        return price;
+      }
+    }
+  } catch {
+    // Fall through to fallback price
   }
-  const data = await res.json();
-  const price = Number(data?.binancecoin?.usd);
-  if (!price || price <= 0) {
-    throw new Error("Invalid BNB/USD price returned");
-  }
-  return price;
+
+  return FALLBACK_BNB_USD_PRICE;
 }
 
 export async function GET() {
@@ -24,7 +30,7 @@ export async function GET() {
       process.env.STAGE2_CHARGE_USD || process.env.NEXT_PUBLIC_STAGE2_CHARGE_USD;
     const usdAmount = Number(rawUsd);
 
-    if (!usdAmount || usdAmount <= 0) {
+    if (!Number.isFinite(usdAmount) || usdAmount <= 0) {
       return NextResponse.json(
         { error: "STAGE2_CHARGE_USD is not set or invalid in .env" },
         { status: 500 }

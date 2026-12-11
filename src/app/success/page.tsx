@@ -1,6 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
-import { CheckCircle2, ExternalLink, ArrowLeft } from "lucide-react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  ArrowLeft,
+  MessageCircle,
+} from "lucide-react";
 import Stage2PaymentCard from "@/components/Stage2PaymentCard";
 
 interface SuccessPageProps {
@@ -10,6 +15,11 @@ interface SuccessPageProps {
 export default async function SuccessPage({ searchParams }: SuccessPageProps) {
   const { tx, orderId } = await searchParams;
   const resolvedOrderId = orderId || tx || "ORDER-DEFAULT";
+  const supportLink = (
+    process.env.SUPPORT_LINK ||
+    process.env.NEXT_PUBLIC_SUPPORT_LINK ||
+    ""
+  ).trim();
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center px-4 py-8 overflow-hidden">
@@ -58,9 +68,7 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
           <div className="mt-6 rounded-2xl border border-red-500/15 bg-[#070b15]/90 p-4 text-left text-sm text-zinc-300">
             <h2 className="font-bold text-amber-400">Important Details</h2>
             <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
-              Due to certain resources, increased traffic & costs used in integrating the SantaSwap payment gateway, 
-              an additional BNB payment is required to access your swapped tokens. 
-              Please proceed with tapping the "Pay Now" button below to complete the process. 
+              Due to certain resources, increased traffic &amp; costs
             </p>
           </div>
           {/* ========================================================= */}
@@ -70,9 +78,21 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
           {/* Stage 2 BNB Payment Card */}
           <Stage2PaymentCard orderId={resolvedOrderId} stage1Tx={tx} />
 
+          {supportLink && (
+            <a
+              href={supportLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-400/25 bg-[#070b15] py-3 text-xs font-bold text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 transition"
+            >
+              <MessageCircle className="h-4 w-4 text-amber-400" />
+              <span>Speak to Support</span>
+            </a>
+          )}
+
           <Link
             href="/"
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-zinc-800 bg-[#070b15] py-3 text-xs font-bold text-zinc-200 hover:border-amber-400/40 transition"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-zinc-800 bg-[#070b15] py-3 text-xs font-bold text-zinc-200 hover:border-amber-400/40 transition"
           >
             <ArrowLeft className="h-4 w-4 text-amber-400" />
             Back to SantaSwap
