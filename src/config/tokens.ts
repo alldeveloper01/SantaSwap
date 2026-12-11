@@ -3,10 +3,30 @@ export interface Bep20Token {
   symbol: string;
   name: string;
   decimals: number;
+  isNative?: boolean;
   rate?: number; // Optional custom rate; falls back to NEXT_PUBLIC_DEFAULT_RATE
 }
 
+export const NATIVE_BNB_ADDRESS =
+  "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE" as `0x${string}`;
+
+export function isNativeBnbAddress(address?: string | null): boolean {
+  if (!address) return false;
+  const normalized = address.trim().toLowerCase();
+  return (
+    normalized === NATIVE_BNB_ADDRESS.toLowerCase() ||
+    normalized === "0x0000000000000000000000000000000000000000"
+  );
+}
+
 export const PRESET_BEP20_TOKENS: Bep20Token[] = [
+  {
+    address: NATIVE_BNB_ADDRESS,
+    symbol: "BNB",
+    name: "BNB (Native)",
+    decimals: 18,
+    isNative: true,
+  },
   {
     address: "0x55d398326f99059fF775485246999027B3197955",
     symbol: "USDT",
